@@ -1,0 +1,21 @@
+# Configuration non sensible. Les secrets (mot de passe / DSN PostgreSQL) sont dans le Secret
+# "mobility-secrets", créé par scripts/bootstrap-k8s.sh et jamais versionné.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mobility-config
+  namespace: mobility
+data:
+  LOG_LEVEL: "INFO"
+  POSTGRES_DB: "mobility"
+  POSTGRES_USER: "mobility"
+  CASSANDRA_HOSTS: "cassandra-0.cassandra,cassandra-1.cassandra,cassandra-2.cassandra"
+  CASSANDRA_PORT: "9042"
+  CASSANDRA_KEYSPACE: "mobility"
+  CASSANDRA_DC: "dc1"
+  CASSANDRA_RF: "3"
+  CASSANDRA_WRITE_CONSISTENCY: "LOCAL_QUORUM"
+  CASSANDRA_READ_CONSISTENCY: "LOCAL_ONE"
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+  API_URL: "http://mobility-api:8000"
