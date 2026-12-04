@@ -1,0 +1,74 @@
+# Jenkins Configuration as Code. Les valeurs ${...} viennent du fichier jenkins/.env (jamais versionné).
+jenkins:
+  systemMessage: "Jenkins CI/CD — Real-Time Urban Mobility Intelligence"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: "VM_IP"
+            value: "${VM_IP}"
+          - key: "DOCKERHUB_USER"
+            value: "${DOCKERHUB_USER}"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "dockerhub"
+              description: "Docker Hub (access token)"
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+          - string:
+              scope: GLOBAL
+              id: "sonarqube-token"
+              description: "Token d'analyse SonarQube"
+              secret: "${SONAR_TOKEN}"
+          - file:
+              scope: GLOBAL
+              id: "kubeconfig"
+              description: "Kubeconfig du cluster K3s"
+              fileName: "kubeconfig"
+              secretBytes: "${readFileBase64:/var/jenkins_conf/kubeconfig}"
+
+unclassified:
+  location:
+    url: "http://${VM_IP}:8080/"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonarqube-token"
+
+security:
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+
+jobs:
+  - script: |
+      pipelineJob('urban-mobility') {
+        description('CI/CD : tests, SonarQube, images Docker Hub, déploiement K3s')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${GITHUB_REPO_URL}') }
+                branch('*/dev')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

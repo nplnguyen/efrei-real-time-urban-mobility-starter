@@ -1,0 +1,45 @@
+# Outils de CI exécutés dans la VM, à côté du cluster K3s : SonarQube + Jenkins.
+# Lancement : cd jenkins && docker compose up -d --build
+name: cicd
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    restart: unless-stopped
+    environment:
+      SONAR_WEB_JAVAOPTS: "-Xmx384m -Xms128m"
+      SONAR_CE_JAVAOPTS: "-Xmx512m -Xms128m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx512m -Xms512m -XX:MaxDirectMemorySize=256m"
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    mem_limit: 2g
+
+  jenkins:
+    build: .
+    image: urban-mobility/jenkins:local
+    container_name: jenkins
+    restart: unless-stopped
+    env_file: .env
+    group_add:
+      - "${DOCKER_GID}"
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./casc.yaml:/var/jenkins_conf/casc.yaml:ro
+      - ./kubeconfig:/var/jenkins_conf/kubeconfig:ro
+    mem_limit: 1500m
+    depends_on:
+      - sonarqube
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  jenkins_home:

@@ -1,0 +1,12 @@
+configuration-as-code
+job-dsl
+workflow-aggregator
+git
+github
+credentials-binding
+sonar
+junit
+pipeline-stage-view
+pipeline-graph-view
+timestamper
+ws-cleanup
