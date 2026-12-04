@@ -71,16 +71,34 @@ pipeline {
         stage('Analyse SonarQube') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    sh 'sonar-scanner -Dsonar.projectVersion=${IMAGE_TAG}'
+                    // qualitygate.wait : le scanner attend le verdict du Quality Gate
+                    // et échoue s'il n'est pas "Passed" (pas besoin de webhook entrant).
+                    sh '''
+                        sonar-scanner -Dsonar.projectVersion=${IMAGE_TAG} \
+                            -Dsonar.qualitygate.wait=true \
+                            -Dsonar.qualitygate.timeout=600
+                    '''
                 }
             }
         }
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    // Échec du Quality Gate => le pipeline s'arrête : rien n'est construit ni déployé.
-                    waitForQualityGate abortPipeline: true
+                withSonarQubeEnv('SonarQube') {
+                    // Affiche le détail des conditions ; échec si le statut n'est pas OK.
+                    sh '''
+                        curl -fsS -u "${SONAR_AUTH_TOKEN}:" \
+                            "${SONAR_HOST_URL}/api/qualitygates/project_status?projectKey=urban-mobility" \
+                            > reports/quality-gate.json
+                        .venv/bin/python - <<'PY'
+import json
+status = json.load(open("reports/quality-gate.json"))["projectStatus"]
+for c in status.get("conditions", []):
+    print(f"{c['metricKey']:<28} {c['status']:<6} valeur={c.get('actualValue')} seuil={c.get('errorThreshold')}")
+print("Quality Gate :", status["status"])
+raise SystemExit(0 if status["status"] == "OK" else 1)
+PY
+                    '''
                 }
             }
         }
