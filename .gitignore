@@ -23,3 +23,12 @@ Thumbs.db
 *.log
 output/
 snapshots/
+
+# Rapports de tests / CI
+reports/
+coverage.xml
+.scannerwork/
+
+# Fichiers de configuration locaux contenant des secrets
+jenkins/.env
+jenkins/kubeconfig
