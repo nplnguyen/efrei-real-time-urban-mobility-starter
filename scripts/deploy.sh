@@ -25,9 +25,9 @@ for deployment in mobility-api mobility-dashboard; do
 done
 
 echo "==> Attente des déploiements"
-kubectl -n "${NAMESPACE}" rollout status statefulset/postgres --timeout=300s
-kubectl -n "${NAMESPACE}" rollout status deployment/mobility-api --timeout=300s
-kubectl -n "${NAMESPACE}" rollout status deployment/mobility-dashboard --timeout=300s
+kubectl -n "${NAMESPACE}" rollout status statefulset/postgres --timeout=900s
+kubectl -n "${NAMESPACE}" rollout status deployment/mobility-api --timeout=900s
+kubectl -n "${NAMESPACE}" rollout status deployment/mobility-dashboard --timeout=900s
 
 echo "==> Ingestion immédiate (sans attendre le prochain passage du CronJob)"
 JOB="etl-deploy-$(echo "${TAG}" | tr '[:upper:]_.' '[:lower:]--')-$(date +%s)"
