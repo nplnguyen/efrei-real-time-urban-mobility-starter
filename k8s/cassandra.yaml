@@ -64,7 +64,7 @@ spec:
               value: "128M"
           resources:
             requests: {cpu: 250m, memory: 1Gi}
-            limits: {cpu: "1", memory: 1536Mi}
+            limits: {cpu: "2", memory: 1536Mi}
           lifecycle:
             preStop:
               exec:
@@ -72,14 +72,17 @@ spec:
           startupProbe:
             tcpSocket: {port: 9042}
             periodSeconds: 10
-            failureThreshold: 60          # jusqu'à 10 min pour démarrer (VM modeste)
+            timeoutSeconds: 5
+            failureThreshold: 120         # jusqu'à 20 min pour démarrer (VM chargée)
           readinessProbe:
             tcpSocket: {port: 9042}
             periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             tcpSocket: {port: 7000}
             periodSeconds: 20
+            timeoutSeconds: 5
             failureThreshold: 6
           volumeMounts:
             - name: data
