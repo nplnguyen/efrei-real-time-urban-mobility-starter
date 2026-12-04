@@ -43,6 +43,10 @@ spec:
         runAsUser: 999
         runAsGroup: 999
         fsGroup: 999
+        # Le profil AppArmor par défaut d'Ubuntu 26.04 bloque les signaux entre processus
+        # du conteneur ("Permission denied") : indispensable pour une base multi-processus.
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: cassandra
           image: cassandra:4.1

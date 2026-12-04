@@ -35,6 +35,10 @@ spec:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
+        # Le profil AppArmor par défaut d'Ubuntu 26.04 bloque les signaux entre processus
+        # du conteneur ("Permission denied") : indispensable pour une base multi-processus.
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: postgres
           image: postgres:16-alpine
