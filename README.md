@@ -1,183 +1,300 @@
-# EFREI – Real-Time Urban Mobility Intelligence
+# Real-Time Urban Mobility Intelligence — CI/CD
 
-**Classe : DE2 | Matière : Intégration et déploiement continu | Projet individuel**
+**EFREI · M2 DE2 · Intégration continue et déploiement continu · Projet individuel · Leon Nguyen**
 
-Ce dépôt fournit un point de départ commun pour le projet *Real-Time Urban Mobility Intelligence*. Il contient deux clients Python permettant de vérifier l'accès aux sources de données publiques Dott GBFS et Open-Meteo, ainsi qu'un programme de démonstration.
+Plateforme de supervision de la flotte de vélos électriques **Dott à Paris** : collecte (GBFS + Open-Meteo), ETL, stockage PostgreSQL et Cassandra, API FastAPI, tableau de bord Streamlit. Elle est livrée par une chaîne **Jenkins → SonarQube → Docker Hub → Kubernetes (K3s)** et supervisée avec **Prometheus et Grafana**.
 
-> Le Starter Kit n'est pas la solution du projet. Vous devez concevoir et développer le pipeline Data, les stockages, le backend, le frontend, les tests, la chaîne CI/CD, les images Docker, le déploiement Kubernetes et le monitoring. Le cahier des charges détaillé sera fourni séparément.
-
-## 1. Contexte
-
-Une entreprise de mobilité souhaite superviser une flotte de vélos électriques à Paris. Les données doivent être collectées, contrôlées, historisées et exposées dans une application Web de supervision.
-
-Vous devez transformer ce socle en une plateforme Full-Stack Data & DevOps :
-- ingestion et transformation des données ;
-- stockage PostgreSQL et Cassandra ;
-- API backend avec FastAPI ;
-- application de supervision interactive : Python (Streamlit) ou JavaScript (React) au choix ;
-
-- tests et qualité logicielle avec SonarQube ;
-- CI/CD avec Jenkins et GitHub ;
-- images Docker publiées sur Docker Hub ;
-- déploiement Kubernetes sur Minikube ;
-- monitoring Prometheus et Grafana.
-
-## 2. Sources de données
-
-### Dott – GBFS
-- Flux de découverte : https://gbfs.api.ridedott.com/public/v2/paris/gbfs.json
-- Flux véhicules : `free_bike_status`
-- Flux stations/points virtuels : `station_information` et `station_status`
-- Documentation du standard : https://gbfs.org/
-
-Le flux est public et ne nécessite pas de clé API au moment de la préparation du Starter Kit. Sa disponibilité, ses champs et ses conditions d'accès peuvent évoluer. Vous devez gérer les erreurs et vérifier les données reçues.
-
-**Important :** dans les données Dott observées pendant la préparation, `station_information` et `station_status` décrivent notamment des points virtuels et ne doivent pas être interprétés automatiquement comme des stations physiques avec des vélos en station. Le flux `free_bike_status` est la source principale pour les véhicules géolocalisés.
-
-### Open-Meteo
-- Documentation : https://open-meteo.com/en/docs
-- API actuelle : https://api.open-meteo.com/v1/forecast
-
-L'accès public de base ne nécessite pas de clé API, sous réserve des conditions d'utilisation et limites applicables. Respecter les conditions de licence et d'attribution.
-
-## 3. Choix technologique du tableau de bord
-
-Le développement du tableau de bord est obligatoire, mais le choix de la technologie est libre entre deux options.
-
-### Option A – Python
-
-- Streamlit : interface et composants interactifs ;
-- Pandas : manipulation des données ;
-- Plotly : graphiques interactifs ;
-- Folium ou PyDeck : cartographie interactive.
-
-### Option B – JavaScript
-
-- React : interface utilisateur ;
-- JavaScript : langage de développement (TypeScript facultatif) ;
-- Recharts : graphiques interactifs ;
-- React Leaflet : cartographie interactive.
-
-Les deux options sont équivalentes dans l'évaluation. Vous choisissez une seule technologie.
-
-Dans les deux cas, le tableau de bord doit consommer les données du backend FastAPI et respecter les mêmes exigences fonctionnelles : KPI, graphiques, carte interactive, filtres et actualisation des données.
-
-### Prérequis
-
-- Python 3.11 ou supérieur recommandé ;
-- Git ;
-- Connexion Internet ;
-- VS Code ou autre éditeur ;
-- Node.js uniquement si vous choisissez React.
-
-
-
-## 4. Démarrage rapide
-
-### Linux / macOS
-
-```bash
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-pip install -r requirements.txt
-python -m starter.main
-```
-
-### Windows PowerShell
-
-```powershell
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
-
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-python -m starter.main
-```
-
-Le programme doit afficher un aperçu des véhicules Dott et les conditions météo actuelles de Paris.
-
-## 5. Structure du dépôt
-
-```text
-starter/
-  api/
-    dott_api.py
-    weather_api.py
-  main.py
-data/
-  sample.json
-frontend/
-backend/
-data_pipeline/
-database/
-tests/
-k8s/
-monitoring/
-docs/
-```
-
-Les dossiers `frontend`, `backend`, `data_pipeline`, `database`, `tests`, `k8s` et `monitoring` contiennent des points de repère : ils sont à compléter par vos soins.
-
-## 6. Données d'exemple
-
-`data/sample.json` contient un petit jeu **fictif** servant à comprendre la structure possible des données. Il ne doit pas être présenté comme un relevé réel de l'API.
-
-Les données réelles doivent être récupérées depuis les sources API. Pour le développement, vous pouvez également utiliser des fixtures de test contrôlées.
-
-## 7. Repères de qualité des données
-
-Pour les véhicules, examiner notamment :
-- `bike_id` : identifiant du véhicule ;
-- `vehicle_type_id` : type de véhicule ;
-- `lat`, `lon` : coordonnées ;
-- `current_fuel_percent` : valeur d'énergie/carburant fournie par le flux ;
-- `current_range_meters` : autonomie estimée en mètres ;
-- `is_disabled`, `is_reserved` : indicateurs d'état ;
-- `last_reported` : date de dernière remontée.
-
-Ne pas supposer que toutes les valeurs sont présentes, valides ou actualisées. Contrôler les bornes, les valeurs nulles, les doublons et la fraîcheur des données.
-
-Conversions courantes à vérifier :
-- pourcentage : `current_fuel_percent * 100` si la valeur source est comprise entre 0 et 1 ;
-- autonomie en km : `current_range_meters / 1000`.
-
-La notion de « disponible » doit être définie et définie et documentée par vos soins. La combinaison `not is_disabled and not is_reserved` est une règle métier simplifiée, pas une garantie de disponibilité commerciale.
-
-## 8. Règles de travail
-
-- Travail individuel.
-- Vous travaillez sur votre fork et votre propre dépôt.
-- Ne jamais committer de mot de passe, token, clé ou fichier `.env`.
-- Documenter les choix d'architecture.
-- Les données affichées dans l'application doivent provenir du backend et des bases de données, pas de valeurs codées en dur.
-- Respecter les limites et conditions d'utilisation des API publiques.
-
-## 9. Documentation complémentaire
-
-- Dott / GBFS : https://gbfs.org/
-- Open-Meteo : https://open-meteo.com/en/docs
-- FastAPI : https://fastapi.tiangolo.com/
-- Streamlit : https://docs.streamlit.io/
-- Plotly : https://plotly.com/python/
-- Folium : https://python-visualization.github.io/folium/
-- React : https://react.dev/
-- Recharts : https://recharts.org/
-- React Leaflet : https://react-leaflet.js.org/
-- PostgreSQL : https://www.postgresql.org/docs/
-- Apache Cassandra : https://cassandra.apache.org/doc/
-- Jenkins : https://www.jenkins.io/doc/
-- SonarQube : https://docs.sonarsource.com/
-- Docker : https://docs.docker.com/
-- Kubernetes : https://kubernetes.io/docs/
-- Prometheus : https://prometheus.io/docs/
-- Grafana : https://grafana.com/docs/
+> **Infrastructure cible :** le formateur a validé à l'oral un déploiement sur une **VM locale** à la place d'un VPS. Le cluster Kubernetes (K3s) tourne dans une VM Ubuntu Server (VirtualBox) et la démonstration se fait sur l'IP de cette VM.
 
 ---
 
-**EFREI – Starter Kit pédagogique.** Le sujet détaillé, les critères d'acceptation, les livrables et le barème seront communiqués dans le cahier des charges du TP.
+## 1. Architecture
+
+```mermaid
+flowchart LR
+    subgraph Sources
+        DOTT[Dott GBFS<br/>free_bike_status]
+        METEO[Open-Meteo]
+    end
+    subgraph K3s["Cluster K3s (VM Ubuntu) — namespace mobility"]
+        ETL[CronJob ETL<br/>toutes les 5 min]
+        PG[(PostgreSQL<br/>état courant)]
+        CASS[(Cassandra x3<br/>StatefulSet RF=3)]
+        API[API FastAPI<br/>Deployment]
+        DASH[Dashboard Streamlit<br/>Deployment]
+    end
+    subgraph Monitoring["namespace monitoring"]
+        PROM[Prometheus]
+        GRAF[Grafana]
+    end
+    subgraph CI["Docker (VM)"]
+        JENK[Jenkins]
+        SONAR[SonarQube]
+    end
+    GH[GitHub fork<br/>branche dev] -->|poll SCM| JENK
+    JENK --> SONAR
+    JENK -->|push images| HUB[Docker Hub]
+    JENK -->|kubectl| K3s
+    HUB -->|pull| K3s
+    DOTT --> ETL
+    METEO --> ETL
+    ETL --> PG
+    ETL --> CASS
+    PG --> API
+    CASS --> API
+    API --> DASH
+    API -->|/metrics| PROM
+    PROM --> GRAF
+```
+
+| Composant | Technologie | Rôle |
+|---|---|---|
+| Collecte / ETL | Python, Pandas, `requests` | extraction Dott et météo, nettoyage, normalisation, chargement |
+| État courant | PostgreSQL 16 (StatefulSet, 1 pod) | dernier snapshot de la flotte, météo, journal des ingestions |
+| Historique | Cassandra 4.1 (StatefulSet, 3 pods) | snapshots horodatés par véhicule et KPI agrégés par snapshot |
+| API | FastAPI + Uvicorn | KPI, listes filtrables, statistiques, historique, santé, `/metrics` |
+| Dashboard métier | Streamlit, Plotly, PyDeck | KPI, graphiques, carte interactive, filtres, actualisation |
+| CI | Jenkins (JCasC), SonarQube Community | tests, couverture, Quality Gate, build, publication, déploiement |
+| Registre | Docker Hub (`nplnguyen/*`) | images versionnées `<build>-<commit>` et `latest` |
+| Orchestration | K3s (Kubernetes léger) | Deployments, StatefulSets, CronJob, Services, PVC, probes |
+| Supervision | kube-prometheus-stack | Prometheus (métriques API + cluster) et Grafana |
+
+**Dashboard métier ≠ supervision technique.** Le dashboard Streamlit répond à des questions *métier* (combien de vélos critiques, où sont-ils). Grafana répond à des questions *d'exploitation* (l'API répond-elle, un pod ou un nœud Cassandra est-il tombé, la mémoire sature-t-elle, l'ETL est-il en retard).
+
+## 2. Organisation du dépôt
+
+```text
+core/             Règles métier partagées (seuils batterie, disponibilité, KPI, histogrammes)
+data_pipeline/    ETL : extract.py, transform.py, load_postgres.py, load_cassandra.py, pipeline.py
+backend/app/      API FastAPI : main.py, repositories.py, services.py, metrics.py
+frontend/         Dashboard Streamlit : app.py (UI), api_client.py, view_helpers.py
+starter/          Clients API fournis par le starter kit (réutilisés par l'ETL)
+database/         schema.sql (PostgreSQL) et schema.cql (Cassandra)
+tests/            Tests pytest (unitaires + API avec doublures PostgreSQL/Cassandra)
+k8s/              Manifests Kubernetes (kustomization.yaml)
+jenkins/          Image Jenkins, plugins, Configuration as Code, docker-compose (Jenkins + SonarQube)
+monitoring/       Valeurs Helm Prometheus/Grafana, ServiceMonitor, dashboard Grafana
+scripts/          Installation VM, déploiement, vérification, rollback, scénarios Cassandra
+docs/             Architecture et rapports des tests Cassandra
+Jenkinsfile       Pipeline CI/CD
+```
+
+Chaque composant a son Dockerfile (`backend/`, `data_pipeline/`, `frontend/`), construit depuis la racine du dépôt.
+
+## 3. Données et transformations
+
+**Sources.** Dott GBFS v2.3 : `free_bike_status` est le flux principal, avec un seul type de véhicule observé (`dott_bicycle`). Open-Meteo fournit la température, l'humidité, les précipitations et le vent à Paris. Les clients du starter kit sont réutilisés, avec 3 tentatives et un backoff exponentiel (`data_pipeline/extract.py`).
+
+**Règles de nettoyage** (`data_pipeline/transform.py`, toutes testées) :
+
+| Champ | Règle |
+|---|---|
+| `bike_id` | ligne rejetée si absent ou vide ; doublons → on garde la remontée la plus récente |
+| `lat`, `lon` | numériques et dans l'emprise Île-de-France (48.1–49.3 / 1.4–3.6), sinon rejet |
+| `current_fuel_percent` | 0–1 → ×100 ; 0–100 conservé ; négatif / > 100 / non numérique → nul |
+| `current_range_meters` | ÷ 1000 → `range_km` ; négatif ou invalide → nul |
+| `is_disabled`, `is_reserved` | conversion booléenne (bool, 0/1, "true") ; absent → `false` |
+| `last_reported` | epoch → horodatage UTC ; absent ou > 1 h dans le futur → nul |
+| météo | humidité hors 0–100, pluie ou vent négatifs → nul |
+
+Un rapport qualité est journalisé à chaque exécution : lignes brutes, ID manquants, doublons, coordonnées invalides, batteries ou autonomies nulles.
+
+**Règle de disponibilité** (`core/rules.py`) : un véhicule est *disponible* s'il n'est **ni désactivé ni réservé**. C'est une estimation à partir des indicateurs du flux, **pas une garantie de disponibilité commerciale** (zones interdites, maintenance non remontée…).
+
+**Niveaux de batterie :** critique < 20 % (rouge), faible 20–40 % (orange), correct ≥ 40 % (vert).
+
+## 4. Stockage
+
+### PostgreSQL : état courant
+
+`database/postgres/schema.sql` est appliqué automatiquement par l'ETL (idempotent).
+- `vehicles_current` : le dernier snapshot de la flotte, remplacé **dans une seule transaction** (DELETE + INSERT) à chaque exécution. L'API lit donc toujours un état cohérent.
+- `weather_observations` : les observations météo successives.
+- `ingestion_runs` : le journal des exécutions (statut `success` / `partial` / `failed`, volumes, état de l'écriture Cassandra). Il sert à afficher la date de dernière ingestion.
+
+### Cassandra : historique des snapshots
+
+`database/cassandra/schema.cql`, keyspace `mobility` en `NetworkTopologyStrategy {'dc1': 3}`.
+
+| Table | Clé de partition | Clustering | Requête servie |
+|---|---|---|---|
+| `vehicle_snapshots` | `vehicle_id` | `snapshot_ts DESC` | historique d'un véhicule (TTL 14 jours) |
+| `fleet_kpis_by_day` | `snapshot_date` | `snapshot_ts DESC` | courbes « batterie moyenne » et « véhicules critiques » sur N heures |
+| `consistency_test` | `id` | — | tests ONE / QUORUM / ALL |
+
+La partition par jour de `fleet_kpis_by_day` contient environ 288 lignes par jour (une toutes les 5 min). Elle reste petite et se lit en une requête par jour couvert.
+
+**Alimentation.** Il n'y a pas de réplication native entre PostgreSQL et Cassandra : l'ETL écrit explicitement dans les deux. PostgreSQL est écrit d'abord, car c'est l'état courant attendu par l'API. Cassandra est écrit ensuite, en `LOCAL_QUORUM`. Si Cassandra est indisponible, le snapshot courant est quand même publié et l'exécution est marquée `partial`.
+
+## 5. API (FastAPI)
+
+Documentation interactive : `http://<IP_VM>:30081/docs`. Tous les endpoints de flotte et de statistiques acceptent les filtres `min_battery`, `max_battery`, `min_range_km`, `max_range_km`, `available`, `vehicle_type` et `battery_level` (`critical` / `low` / `ok`).
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/health` | santé + état PostgreSQL/Cassandra (`ok`, `degraded`, ou `down` avec 503) — readiness probe |
+| `GET /api/health/live` | liveness probe |
+| `GET /api/kpis` | 8 KPI + date de dernière ingestion |
+| `GET /api/vehicles` | véhicules filtrés, pagination `limit` / `offset` |
+| `GET /api/vehicles/{id}` | fiche d'un véhicule (404 si inconnu) |
+| `GET /api/vehicle-types` | types présents |
+| `GET /api/stats/battery` · `/range` · `/status` · `/battery-levels` | données des graphiques |
+| `GET /api/history?hours=24` | KPI historisés depuis Cassandra (503 si Cassandra indisponible) |
+| `GET /api/weather` · `GET /api/ingestion` | dernière météo, dernière ingestion |
+| `GET /metrics` | métriques Prometheus |
+
+Codes d'erreur : 400 (filtres incohérents, ex. min > max), 404 (ressource absente), 422 (paramètre invalide), 503 (base indisponible).
+
+## 6. Tableau de bord métier (Streamlit)
+
+`http://<IP_VM>:30080`. Toutes les données passent par l'API : aucune valeur n'est codée en dur.
+- **8 KPI** : total, disponibles, batterie moyenne, critiques < 20 %, désactivés, réservés, autonomie moyenne et batterie faible.
+- **Graphiques** : répartition de la batterie (colorée par niveau), distribution des autonomies, répartition des statuts, véhicules par niveau, évolution de la batterie moyenne et des véhicules critiques (historique Cassandra).
+- **Carte** : tous les véhicules filtrés, colorés selon la batterie, avec infobulle au survol et **fiche détaillée au clic**.
+- **Filtres** : interrupteur « uniquement batterie < 20 % », plages de batterie et d'autonomie, disponibilité, type, période de l'historique.
+- **Actualisation** automatique toutes les 60 s, ou manuelle par bouton. La date de dernière ingestion est affichée en haut.
+
+## 7. Tests, couverture et Quality Gate
+
+- **Plus de 150 tests pytest** : règles métier, transformations ETL (cas valides, invalides, doublons, valeurs manquantes), chargements PostgreSQL et Cassandra (doublures sans serveur), orchestration ETL (échecs Dott, météo, Cassandra et PostgreSQL), repositories, endpoints API (`TestClient` : filtres, 400/404/422/503, métriques, OpenAPI), client HTTP et helpers du dashboard.
+- **Couverture ≥ 80 %**, vérifiée deux fois : par `pytest --cov-fail-under=80` dans Jenkins, puis par la condition `coverage < 80` du Quality Gate SonarQube.
+- **Périmètre exclu de la couverture** (`sonar-project.properties` et `.coveragerc`) : `frontend/app.py` (rendu Streamlit pur ; la logique testable est extraite dans `view_helpers.py` et `api_client.py`), `starter/main.py` et `data_pipeline/__main__.py` (points d'entrée CLI). Les fonctions de connexion à de vrais serveurs sont marquées `# pragma: no cover`.
+- **Quality Gate `UrbanMobility`** (créé par `scripts/setup-sonarqube.sh`, défini par défaut) : couverture ≥ 80 %, duplication ≤ 3 %, note de fiabilité A (aucun bug), note de sécurité A (aucune vulnérabilité), nouveau code couvert à 80 %. Si le gate échoue, `waitForQualityGate abortPipeline: true` arrête le pipeline avant tout build ou déploiement.
+
+En local :
+
+```bash
+python3.11 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest --cov --cov-report=term
+```
+
+## 8. Pipeline Jenkins
+
+| Étape | Ce qui est fait |
+|---|---|
+| Checkout | fork GitHub, branche `dev` ; tag d'image `<BUILD_NUMBER>-<commit court>` |
+| Préparation | venv Python 3.11 (uv) + `requirements-dev.txt` |
+| Tests | pytest + couverture (`reports/coverage.xml`, `reports/junit.xml`), seuil 80 % |
+| Analyse SonarQube | `sonar-scanner` avec la version = tag d'image |
+| Quality Gate | attente du verdict SonarQube (webhook), arrêt si échec |
+| Build Docker | 3 images : `mobility-api`, `mobility-etl`, `mobility-dashboard` |
+| Publication | push sur Docker Hub, tags `<build>-<commit>` et `latest` |
+| Déploiement | `scripts/deploy.sh <tag>` : manifests appliqués avec le tag exact, rollout, ingestion immédiate |
+| Vérification | pods, services, endpoints, PVC, 3 nœuds Cassandra, `GET /api/health`, dashboard |
+
+**Déclenchement :** scrutation du dépôt toutes les 2 minutes (`pollSCM`). Jenkins tourne dans une VM sans URL publique, donc un webhook GitHub ne peut pas l'atteindre.
+
+**Credentials** (créés automatiquement par Jenkins Configuration as Code depuis `jenkins/.env`, qui n'est jamais versionné) :
+
+| ID | Type | Usage |
+|---|---|---|
+| `dockerhub` | utilisateur + token | `docker login` / `push` |
+| `sonarqube-token` | secret texte | analyse SonarQube |
+| `kubeconfig` | fichier secret | `kubectl` vers K3s |
+
+## 9. Images Docker Hub
+
+- https://hub.docker.com/r/nplnguyen/mobility-api
+- https://hub.docker.com/r/nplnguyen/mobility-etl
+- https://hub.docker.com/r/nplnguyen/mobility-dashboard
+
+Les images sont basées sur `python:3.11-slim`, avec uniquement les dépendances du composant. Elles tournent sous un utilisateur non-root (uid 10001) et ne contiennent aucun secret (`.dockerignore` exclut `.env`, tests, docs et manifests). Chaque tag `<build>-<commit>` renvoie au build Jenkins et au commit Git correspondants.
+
+## 10. Installation et déploiement (VM)
+
+**Prérequis :** VirtualBox, une VM Ubuntu Server 24.04+ (10 Go de RAM, 6 vCPU, 60 Go de disque, carte 1 NAT + carte 2 « réseau privé hôte »), un compte GitHub et un compte Docker Hub avec un *access token* (Account settings → Personal access tokens, droits Read & Write).
+
+```bash
+# 1. Dans la VM : récupérer le fork
+git clone https://github.com/nplnguyen/efrei-real-time-urban-mobility-starter.git
+cd efrei-real-time-urban-mobility-starter && git checkout dev
+
+# 2. Docker, K3s, Helm, swap, réglages noyau (puis se déconnecter / reconnecter)
+sudo bash scripts/vm-setup.sh
+
+# 3. Jenkins + SonarQube
+bash scripts/jenkins-prepare.sh <IP_VM>          # crée jenkins/.env et jenkins/kubeconfig
+nano jenkins/.env                                 # JENKINS_ADMIN_PASSWORD, DOCKERHUB_TOKEN
+cd jenkins && docker compose up -d sonarqube && cd ..
+bash scripts/setup-sonarqube.sh '<MotDePasseAdmin!2026>'
+cd jenkins && docker compose up -d --build && cd ..
+
+# 4. Kubernetes : namespace + Secret (une seule fois)
+bash scripts/bootstrap-k8s.sh
+
+# 5. Monitoring
+GRAFANA_PASSWORD='<mot-de-passe>' bash scripts/install-monitoring.sh
+```
+
+Ensuite : ouvrir Jenkins (`http://<IP_VM>:8080`) → job `urban-mobility` → **Lancer un build**. Les builds suivants partent tout seuls à chaque `git push` sur `dev`.
+
+| Service | URL |
+|---|---|
+| Dashboard métier | `http://<IP_VM>:30080` |
+| API + Swagger | `http://<IP_VM>:30081/docs` |
+| Jenkins | `http://<IP_VM>:8080` |
+| SonarQube | `http://<IP_VM>:9000` |
+| Grafana | `http://<IP_VM>:30300` |
+| Prometheus | `http://<IP_VM>:30090` |
+
+**Objets Kubernetes** (`k8s/`) : Deployments `mobility-api` et `mobility-dashboard` (RollingUpdate `maxUnavailable: 0`), StatefulSets `postgres` (1 pod) et `cassandra` (3 pods, `OrderedReady`), un PVC `local-path` par pod de base de données, un CronJob `mobility-etl` (`*/5`, `concurrencyPolicy: Forbid`), le ConfigMap `mobility-config` et le Secret `mobility-secrets` (créé par script, jamais versionné, modèle dans `secret.example.yaml`). Tous les conteneurs ont des requests/limits CPU et mémoire. Readiness et liveness probes : HTTP pour l'API et le dashboard, `pg_isready` pour PostgreSQL, TCP 9042/7000 pour Cassandra avec une startup probe.
+
+## 11. Mise à jour et retour arrière
+
+- **Mise à jour :** `git push` sur `dev`, puis Jenkins reconstruit, publie et lance `scripts/deploy.sh <nouveau_tag>`. Le rolling update remplace les pods sans interruption.
+- **Retour à la révision précédente :** `bash scripts/rollback.sh` (`kubectl rollout undo` des Deployments, historique annoté avec le tag d'image).
+- **Retour à une version précise :** `bash scripts/deploy.sh <ancien_tag>`. Les tags restent disponibles sur Docker Hub.
+- Historique : `kubectl -n mobility rollout history deployment/mobility-api`.
+
+## 12. Cassandra : réplication et cohérence
+
+**RF ≠ CL.** Le **facteur de réplication** (RF = 3) dit *combien de copies* de chaque ligne existent dans le cluster : ici une sur chacun des 3 nœuds. C'est une propriété du keyspace. Le **niveau de cohérence** (CL) dit *combien de réplicas doivent répondre* pour qu'une lecture ou une écriture réussisse. Il se choisit à chaque requête : ONE = 1, QUORUM = 2, ALL = 3. Une lecture voit forcément la dernière écriture quand **R + W > RF** (par exemple QUORUM + QUORUM : 2 + 2 > 3).
+
+Protocole automatisé : `bash scripts/cassandra-scenarios.sh`. Chaque commande, sa sortie et l'état des nœuds sont consignés dans `docs/cassandra-tests/resultats-<date>.md`. Les pannes sont simulées en réduisant le StatefulSet (3 → 2 → 1 nœud) : les volumes sont conservés et les nœuds arrêtés apparaissent `DN` dans `nodetool status`.
+
+| Scénario | Nœuds UP | ONE | QUORUM | ALL |
+|---|---|---|---|---|
+| 1. Cluster sain | 3/3 | ✅ | ✅ | ✅ |
+| 2. Un nœud arrêté | 2/3 | ✅ | ✅ | ❌ Unavailable |
+| 3. Retour du nœud | 3/3 | réintégration (UN), hinted handoff + `nodetool repair`, lecture ALL ✅ |||
+| 4. Deux nœuds arrêtés | 1/3 | ✅ | ❌ | ❌ |
+| 5. Cohérence | — | écriture ONE pendant une panne, hinted handoff coupé : une lecture ONE sur le nœud revenu peut renvoyer l'ancienne valeur ; une lecture QUORUM renvoie la dernière valeur et déclenche un read repair |||
+
+*Tableau des résultats attendus. Les résultats réels observés et leur interprétation sont dans le rapport généré.* Les niveaux de cohérence ne remplacent pas une stratégie applicative de gestion des conflits : Cassandra applique « la dernière écriture gagne » selon l'horodatage.
+
+## 13. Monitoring (Prometheus / Grafana)
+
+`scripts/install-monitoring.sh` installe `kube-prometheus-stack` (Alertmanager et composants de plan de contrôle non exposés par K3s désactivés), le `ServiceMonitor` de l'API et le dashboard **« Urban Mobility — Supervision technique »**.
+
+| Indicateur | Source |
+|---|---|
+| API joignable, PostgreSQL / Cassandra vus par l'API | `up`, `mobility_dependency_up` |
+| Nœuds Cassandra prêts (/3), pods non prêts, redémarrages | kube-state-metrics |
+| Requêtes/s par route, latence p50/p95, taux de 5xx | `http_requests_total`, `http_request_duration_seconds` |
+| Âge de la dernière ingestion, véhicules ingérés | `mobility_last_ingestion_*` |
+| CPU / mémoire par pod et du nœud | cAdvisor, node-exporter |
+
+Un pod indisponible apparaît dans « Pods non prêts » et dans le tableau d'état. Une instance Cassandra non joignable fait passer « Nœuds Cassandra prêts » sous 3. Une dégradation des ressources se voit sur les courbes CPU et mémoire.
+
+## 14. Variables d'environnement
+
+| Variable | Composants | Défaut |
+|---|---|---|
+| `POSTGRES_DSN` (**secret**) | ETL, API | `postgresql://mobility:mobility@localhost:5432/mobility` |
+| `CASSANDRA_HOSTS`, `CASSANDRA_PORT`, `CASSANDRA_DC` | ETL, API | `localhost`, `9042`, `dc1` |
+| `CASSANDRA_KEYSPACE`, `CASSANDRA_RF` | ETL, API | `mobility`, `3` |
+| `CASSANDRA_WRITE_CONSISTENCY` / `CASSANDRA_READ_CONSISTENCY` | ETL / API | `LOCAL_QUORUM` / `LOCAL_ONE` |
+| `CASSANDRA_ENABLED` | ETL | `true` |
+| `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | ETL | Paris |
+| `ETL_INTERVAL_SECONDS` | ETL (mode boucle) | `300` |
+| `API_URL` | Dashboard | `http://localhost:8000` |
+| `APP_VERSION` | API | tag d'image (injecté au build) |
+| `LOG_LEVEL` | tous | `INFO` |
+
+## 15. Sécurité
+
+- Aucun secret dans Git, dans les images ni dans les logs. `jenkins/.env`, `jenkins/kubeconfig` et les `.env` sont ignorés. Les credentials Jenkins sont masqués dans les logs. Le token Docker Hub passe par `--password-stdin`.
+- Le mot de passe PostgreSQL est généré aléatoirement dans un Secret Kubernetes.
+- Les conteneurs applicatifs tournent en non-root.
+- Données : Dott GBFS (flux public) et Open-Meteo (licence CC BY 4.0, attribution : *Weather data by Open-Meteo.com*).
