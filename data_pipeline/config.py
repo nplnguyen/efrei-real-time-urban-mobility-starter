@@ -18,7 +18,7 @@ class Settings:
     postgres_dsn: str = field(
         default_factory=lambda: _env(
             "POSTGRES_DSN",
-            "postgresql://mobility@localhost:5432/mobility",
+            "",
         )
     )
     cassandra_hosts: list[str] = field(
