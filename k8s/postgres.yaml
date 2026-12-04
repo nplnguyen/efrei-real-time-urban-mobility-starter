@@ -29,6 +29,12 @@ spec:
       labels:
         app: postgres
     spec:
+      # Lancement direct en utilisateur postgres (uid 70 dans l'image alpine) :
+      # l'entrypoint saute alors l'étape "gosu", qui reste bloquée sur le noyau de la VM.
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
       containers:
         - name: postgres
           image: postgres:16-alpine

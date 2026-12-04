@@ -37,6 +37,12 @@ spec:
         app: cassandra
     spec:
       terminationGracePeriodSeconds: 90
+      # Lancement direct en utilisateur cassandra (uid 999) : évite l'étape "gosu" de l'entrypoint,
+      # bloquée sur le noyau de la VM.
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
         - name: cassandra
           image: cassandra:4.1
