@@ -1,6 +1,7 @@
 """Chargement PostgreSQL : état courant (remplacé à chaque snapshot) + météo + journal."""
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -117,7 +118,7 @@ def clean_value(value: Any) -> Any:
         return None
     if isinstance(value, pd.Timestamp):
         return None if pd.isna(value) else value.to_pydatetime()
-    if isinstance(value, float) and value != value:
+    if isinstance(value, float) and math.isnan(value):
         return None
     if value is pd.NaT:
         return None

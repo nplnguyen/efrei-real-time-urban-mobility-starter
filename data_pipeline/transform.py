@@ -12,6 +12,7 @@ Règles appliquées aux véhicules (documentées dans le README) :
 """
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -194,7 +195,7 @@ def _to_float(value: Any) -> float | None:
         number = float(value)
     except (TypeError, ValueError):
         return None
-    if number != number:  # NaN
+    if math.isnan(number):
         return None
     return number
 

@@ -10,7 +10,7 @@ class ApiSettings:
     app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "dev"))
     postgres_dsn: str = field(
         default_factory=lambda: os.getenv(
-            "POSTGRES_DSN", "postgresql://mobility:mobility@localhost:5432/mobility"
+            "POSTGRES_DSN", "postgresql://mobility@localhost:5432/mobility"
         )
     )
     cassandra_hosts: list[str] = field(

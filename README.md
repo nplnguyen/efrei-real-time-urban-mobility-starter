@@ -281,7 +281,7 @@ Un pod indisponible apparaît dans « Pods non prêts » et dans le tableau d'é
 
 | Variable | Composants | Défaut |
 |---|---|---|
-| `POSTGRES_DSN` (**secret**) | ETL, API | `postgresql://mobility:mobility@localhost:5432/mobility` |
+| `POSTGRES_DSN` (**secret**) | ETL, API | `postgresql://mobility@localhost:5432/mobility` |
 | `CASSANDRA_HOSTS`, `CASSANDRA_PORT`, `CASSANDRA_DC` | ETL, API | `localhost`, `9042`, `dc1` |
 | `CASSANDRA_KEYSPACE`, `CASSANDRA_RF` | ETL, API | `mobility`, `3` |
 | `CASSANDRA_WRITE_CONSISTENCY` / `CASSANDRA_READ_CONSISTENCY` | ETL / API | `LOCAL_QUORUM` / `LOCAL_ONE` |
