@@ -21,6 +21,7 @@ pipeline {
         ETL_IMAGE = "${REGISTRY_USER}/mobility-etl"
         DASHBOARD_IMAGE = "${REGISTRY_USER}/mobility-dashboard"
         K8S_NAMESPACE = 'mobility'
+        UV_CACHE_DIR = "${env.JENKINS_HOME}/.cache/uv"
     }
 
     stages {

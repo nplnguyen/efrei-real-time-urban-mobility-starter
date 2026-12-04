@@ -25,7 +25,8 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python \
     UV_CACHE_DIR=/tmp/uv-cache
 RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
     && uv python install 3.11 \
-    && chmod -R a+rX /opt/uv-python
+    && chmod -R a+rX /opt/uv-python \
+    && rm -rf /tmp/uv-cache
 
 # sonar-scanner CLI (JRE embarqué)
 RUN curl -fsSL -o /tmp/sonar-scanner.zip \
