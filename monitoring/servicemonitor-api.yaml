@@ -1,0 +1,18 @@
+# Prometheus scrape /metrics de l'API (requêtes, latence, erreurs, dernière ingestion, dépendances).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mobility-api
+  namespace: mobility
+  labels:
+    app: mobility-api
+spec:
+  namespaceSelector:
+    matchNames: ["mobility"]
+  selector:
+    matchLabels:
+      app: mobility-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
