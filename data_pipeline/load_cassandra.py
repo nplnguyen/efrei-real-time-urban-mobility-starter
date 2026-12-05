@@ -81,7 +81,10 @@ def connect(
         protocol_version=5,
         connect_timeout=15,
     )
-    return cluster, cluster.connect()
+    session = cluster.connect()
+    # Petite VM : on laisse aux réplicas le temps de répondre en LOCAL_QUORUM.
+    session.default_timeout = 30
+    return cluster, session
 
 
 def ensure_schema(session: Any, keyspace: str, datacenter: str, replication_factor: int) -> None:
@@ -100,7 +103,7 @@ def _default_executor(session: Any, statement: Any, parameters: list[tuple[Any, 
     from cassandra.concurrent import execute_concurrent_with_args  # pragma: no cover
 
     return execute_concurrent_with_args(  # pragma: no cover
-        session, statement, parameters, concurrency=64, raise_on_first_error=True
+        session, statement, parameters, concurrency=8, raise_on_first_error=True
     )
 
 

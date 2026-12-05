@@ -159,7 +159,7 @@ Codes d'erreur : 400 (filtres incohérents, ex. min > max), 404 (ressource absen
 - **Plus de 150 tests pytest** : règles métier, transformations ETL (cas valides, invalides, doublons, valeurs manquantes), chargements PostgreSQL et Cassandra (doublures sans serveur), orchestration ETL (échecs Dott, météo, Cassandra et PostgreSQL), repositories, endpoints API (`TestClient` : filtres, 400/404/422/503, métriques, OpenAPI), client HTTP et helpers du dashboard.
 - **Couverture ≥ 80 %**, vérifiée deux fois : par `pytest --cov-fail-under=80` dans Jenkins, puis par la condition `coverage < 80` du Quality Gate SonarQube.
 - **Périmètre exclu de la couverture** (`sonar-project.properties` et `.coveragerc`) : `frontend/app.py` (rendu Streamlit pur ; la logique testable est extraite dans `view_helpers.py` et `api_client.py`), `starter/main.py` et `data_pipeline/__main__.py` (points d'entrée CLI). Les fonctions de connexion à de vrais serveurs sont marquées `# pragma: no cover`.
-- **Quality Gate `UrbanMobility`** (créé par `scripts/setup-sonarqube.sh`, défini par défaut) : couverture ≥ 80 %, duplication ≤ 3 %, note de fiabilité A (aucun bug), note de sécurité A (aucune vulnérabilité), nouveau code couvert à 80 %. Si le gate échoue, `waitForQualityGate abortPipeline: true` arrête le pipeline avant tout build ou déploiement.
+- **Quality Gate `UrbanMobility`** (créé par `scripts/setup-sonarqube.sh`, défini par défaut) : couverture ≥ 80 %, duplication ≤ 3 %, note de fiabilité A (aucun bug), note de sécurité A (aucune vulnérabilité), nouveau code couvert à 80 %. Si le gate échoue, `sonar.qualitygate.wait=true` fait échouer l'analyse et le pipeline s'arrête avant tout build ou déploiement.
 
 En local :
 
@@ -177,7 +177,7 @@ pytest --cov --cov-report=term
 | Préparation | venv Python 3.11 (uv) + `requirements-dev.txt` |
 | Tests | pytest + couverture (`reports/coverage.xml`, `reports/junit.xml`), seuil 80 % |
 | Analyse SonarQube | `sonar-scanner` avec la version = tag d'image |
-| Quality Gate | attente du verdict SonarQube (webhook), arrêt si échec |
+| Quality Gate | le scanner attend le verdict (`sonar.qualitygate.wait`), puis le détail des conditions est affiché ; arrêt si échec |
 | Build Docker | 3 images : `mobility-api`, `mobility-etl`, `mobility-dashboard` |
 | Publication | push sur Docker Hub, tags `<build>-<commit>` et `latest` |
 | Déploiement | `scripts/deploy.sh <tag>` : manifests appliqués avec le tag exact, rollout, ingestion immédiate |
@@ -281,7 +281,7 @@ Un pod indisponible apparaît dans « Pods non prêts » et dans le tableau d'é
 
 | Variable | Composants | Défaut |
 |---|---|---|
-| `POSTGRES_DSN` (**secret**) | ETL, API | `postgresql://mobility@localhost:5432/mobility` |
+| `POSTGRES_DSN` (**secret**) | ETL, API | aucun : **obligatoire** (fourni par le Secret Kubernetes `mobility-secrets`) |
 | `CASSANDRA_HOSTS`, `CASSANDRA_PORT`, `CASSANDRA_DC` | ETL, API | `localhost`, `9042`, `dc1` |
 | `CASSANDRA_KEYSPACE`, `CASSANDRA_RF` | ETL, API | `mobility`, `3` |
 | `CASSANDRA_WRITE_CONSISTENCY` / `CASSANDRA_READ_CONSISTENCY` | ETL / API | `LOCAL_QUORUM` / `LOCAL_ONE` |
@@ -298,3 +298,17 @@ Un pod indisponible apparaît dans « Pods non prêts » et dans le tableau d'é
 - Le mot de passe PostgreSQL est généré aléatoirement dans un Secret Kubernetes.
 - Les conteneurs applicatifs tournent en non-root.
 - Données : Dott GBFS (flux public) et Open-Meteo (licence CC BY 4.0, attribution : *Weather data by Open-Meteo.com*).
+
+## 16. Problèmes rencontrés sur la VM et solutions
+
+| Symptôme | Cause | Solution appliquée |
+|---|---|---|
+| Postgres et Cassandra jamais prêts, processus `gosu` à 80 % CPU, aucun log | `gosu` (changement d'utilisateur de l'entrypoint) bloqué sur le noyau Linux 7.0 d'Ubuntu 26.04 | conteneurs lancés directement avec l'utilisateur de la base (`runAsUser` 70 / 999) : l'entrypoint saute `gosu` |
+| Postgres : `could not signal for checkpoint: Permission denied` | le profil AppArmor par défaut d'Ubuntu 26.04 bloque les signaux entre processus du conteneur | `securityContext.appArmorProfile: Unconfined` pour Postgres et Cassandra |
+| Pods tués en boucle pendant leur premier démarrage | VM chargée (load > 6) : sondes trop strictes (timeout 1 s) | `startupProbe` + `timeoutSeconds: 5`, démarrage Cassandra jusqu'à 20 min |
+| Étape Quality Gate bloquée 10 min | webhook SonarQube → Jenkins non reçu | `sonar.qualitygate.wait=true` : le scanner attend lui-même le verdict |
+| `uv` : `Permission denied` sur `/tmp/uv-cache` | cache créé par root lors du build de l'image Jenkins | `UV_CACHE_DIR` dans `JENKINS_HOME` |
+| Nœud Cassandra bloqué en `UJ` puis refus de bootstrap | volume d'un nœud déjà membre supprimé : nœud « mort » encore dans l'anneau | `nodetool removenode <host-id>` puis `nodetool assassinate` du fantôme, avant de recréer le nœud |
+| Écritures Cassandra en timeout (`LOCAL_QUORUM`) | 5 000 écritures très parallèles sur 3 petits nœuds | concurrence réduite à 8 et timeout client de 30 s |
+
+Ces incidents sont réutilisés comme exemples de diagnostic dans la vidéo (lecture des événements, logs et sondes Kubernetes).
