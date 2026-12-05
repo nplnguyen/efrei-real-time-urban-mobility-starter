@@ -14,7 +14,7 @@ helm upgrade --install kps prometheus-community/kube-prometheus-stack \
   --namespace monitoring \
   -f monitoring/kube-prometheus-values.yaml \
   --set grafana.adminPassword="${GRAFANA_PASSWORD}" \
-  --wait --timeout 15m
+  --timeout 20m
 
 kubectl apply -f monitoring/servicemonitor-api.yaml
 

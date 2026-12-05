@@ -17,8 +17,17 @@ grafana:
     type: NodePort
     nodePort: 30300
   resources:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {memory: 384Mi}
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 768Mi}
+  # Premier démarrage lent sur la VM (migrations de la base interne) : sondes plus tolérantes.
+  livenessProbe:
+    httpGet: {path: /api/health, port: 3000}
+    initialDelaySeconds: 300
+    timeoutSeconds: 30
+    failureThreshold: 10
+  readinessProbe:
+    httpGet: {path: /api/health, port: 3000}
+    timeoutSeconds: 10
   sidecar:
     dashboards:
       enabled: true
