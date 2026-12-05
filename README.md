@@ -253,15 +253,23 @@ Ensuite : ouvrir Jenkins (`http://<IP_VM>:8080`) → job `urban-mobility` → **
 
 Protocole automatisé : `bash scripts/cassandra-scenarios.sh`. Chaque commande, sa sortie et l'état des nœuds sont consignés dans `docs/cassandra-tests/resultats-<date>.md`. Les pannes sont simulées en réduisant le StatefulSet (3 → 2 → 1 nœud) : les volumes sont conservés et les nœuds arrêtés apparaissent `DN` dans `nodetool status`.
 
-| Scénario | Nœuds UP | ONE | QUORUM | ALL |
-|---|---|---|---|---|
-| 1. Cluster sain | 3/3 | ✅ | ✅ | ✅ |
-| 2. Un nœud arrêté | 2/3 | ✅ | ✅ | ❌ Unavailable |
-| 3. Retour du nœud | 3/3 | réintégration (UN), hinted handoff + `nodetool repair`, lecture ALL ✅ |||
-| 4. Deux nœuds arrêtés | 1/3 | ✅ | ❌ | ❌ |
-| 5. Cohérence | — | écriture ONE pendant une panne, hinted handoff coupé : une lecture ONE sur le nœud revenu peut renvoyer l'ancienne valeur ; une lecture QUORUM renvoie la dernière valeur et déclenche un read repair |||
+**Résultats observés le 05/12/2026** (rapport complet : [`docs/cassandra-tests/resultats-20261205-123515.md`](docs/cassandra-tests/resultats-20261205-123515.md)) :
 
-*Tableau des résultats attendus. Les résultats réels observés et leur interprétation sont dans le rapport généré.* Les niveaux de cohérence ne remplacent pas une stratégie applicative de gestion des conflits : Cassandra applique « la dernière écriture gagne » selon l'horodatage.
+| Scénario | Nœuds UP | ONE | QUORUM | ALL | Message obtenu en cas d'échec |
+|---|---|---|---|---|---|
+| 1. Cluster sain | 3/3 | ✅ | ✅ | ✅ | — |
+| 2. Un nœud arrêté (cassandra-2 `DN`) | 2/3 | ✅ | ✅ | ❌ | `Cannot achieve consistency level ALL` (`required_replicas: 3, alive_replicas: 2`) |
+| 3. Retour du nœud | 3/3 | — | — | ✅ | — |
+| 4. Deux nœuds arrêtés (cassandra-1 et -2 `DN`) | 1/3 | ✅ | ❌ | ❌ | `Cannot achieve consistency level QUORUM` (`required 2, alive 1`) puis `ALL` (`required 3, alive 1`) |
+| 5. Cohérence | 3/3 | lecture de `s5` = **v2** | **v2** | — | — |
+
+**Interprétation.**
+- *Scénarios 1, 2 et 4 :* avec RF = 3, un niveau de cohérence réussit tant que le nombre de réplicas joignables est au moins égal au nombre de réponses exigées : ONE = 1, QUORUM = ⌊3/2⌋ + 1 = 2, ALL = 3. Cassandra refuse la requête **avant** de l'exécuter (`Unavailable`) quand ce nombre n'est pas atteint : il n'y a donc pas d'écriture partielle silencieuse. Le cluster tolère **une panne en QUORUM** et **deux pannes en ONE**.
+- *Scénario 3 :* le nœud redémarre avec le **même Host ID** (son volume persistant est conservé), mais avec une nouvelle IP de pod, et redevient `UN`. Les écritures qu'il a manquées (`s2-one`, `s2-quorum`) lui ont été transmises par hinted handoff, puis `nodetool repair` a garanti la convergence : la lecture en **ALL**, qui exige les 3 réplicas, renvoie bien les deux lignes.
+- *Scénario 5 :* `v1` a été écrit en ALL, puis `v2` en ONE pendant que cassandra-2 était arrêté et que le hinted handoff était désactivé. Avec W = 1 et R = 1, on a R + W = 2 ≤ RF : **une lecture périmée était possible**. Ici, la lecture ONE coordonnée par cassandra-2 a renvoyé `v2`, parce que le coordinateur a interrogé un réplica à jour (choix du snitch dynamique). Ce n'est pas une garantie. Avec QUORUM en lecture et en écriture (2 + 2 > 3), le résultat est garanti. La lecture QUORUM a aussi déclenché un *read repair* : la lecture ONE suivante renvoie `v2`.
+- *Choix pour l'application :* l'ETL écrit en `LOCAL_QUORUM`, ce qui laisse l'historique disponible avec un nœud en panne sans risque de divergence durable. L'API lit en `LOCAL_ONE`, car un historique de KPI légèrement en retard est acceptable et la disponibilité est privilégiée.
+
+Les niveaux de cohérence ne remplacent pas une stratégie applicative de gestion des conflits : Cassandra applique « la dernière écriture gagne » selon l'horodatage.
 
 ## 13. Monitoring (Prometheus / Grafana)
 
