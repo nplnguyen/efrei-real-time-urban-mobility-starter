@@ -82,6 +82,9 @@ def json_value(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, date):
         return value.isoformat()
+    if callable(getattr(value, "date", None)):
+        # Type `date` de Cassandra (cassandra.util.Date) : converti en datetime.date
+        return value.date().isoformat()
     if hasattr(value, "item") and not isinstance(value, (str, bytes)):
         value = value.item()
     if isinstance(value, float) and math.isnan(value):

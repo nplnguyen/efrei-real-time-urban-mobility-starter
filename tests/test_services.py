@@ -74,6 +74,17 @@ def test_json_value(value, expected):
     assert services.json_value(value) == expected
 
 
+class CassandraDate:
+    """Imite cassandra.util.Date (type CQL `date`)."""
+
+    def date(self):
+        return date(2026, 12, 6)
+
+
+def test_json_value_cassandra_date():
+    assert services.json_value(CassandraDate()) == "2026-12-06"
+
+
 def test_serialize_none():
     assert services.serialize(None) is None
 
